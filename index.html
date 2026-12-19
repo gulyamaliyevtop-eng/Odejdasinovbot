@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Libos do'koni</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f3f0ea;--card:#fff;--ink:#1d2b26;--mute:#6f7b75;--acc:#1f5c4a;--line:#ddd8cd}
+@media (prefers-color-scheme:dark){:root{--bg:#161b19;--card:#212927;--ink:#eef1ee;--mute:#98a39d;--acc:#5fc2a1;--line:#33403b}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink);padding:16px 14px 110px}
+h1{font-size:30px;letter-spacing:-.5px;font-weight:700}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 14px;font-family:system-ui,sans-serif}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px}
+.cats button{font:600 14px system-ui,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 14px;border-radius:20px;white-space:nowrap}
+.cats button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.pic{height:120px;display:grid;place-items:center;font-size:56px}
+.info{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.name{font-size:15px;line-height:1.25}
+.price{font:700 14px system-ui,sans-serif;color:var(--acc)}
+.sizes{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.sizes button{font:12px system-ui,sans-serif;min-width:30px;padding:5px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px}
+.sizes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{margin-top:auto;font:600 13px system-ui,sans-serif;padding:9px;border:0;border-radius:4px;background:var(--acc);color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif}
+.bar b{font-size:17px}
+.bar button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:12px 20px;font:600 15px system-ui,sans-serif}
+.sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:16px 14px;overflow:auto;font-family:system-ui,sans-serif;z-index:5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:16px}
+.qty span{display:inline-block;min-width:24px;text-align:center}
+input{width:100%;padding:12px;margin-top:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:15px}
+.back{background:none;border:0;color:var(--acc);font-size:15px;text-align:left;padding:0 0 10px}
+</style>
+</head>
+<body>
+<h1>Libos do'koni</h1>
+<p class="sub">Yangi kolleksiya, yetkazib berish butun O'zbekiston bo'ylab</p>
+<div class="cats" id="cats"></div>
+<div class="grid" id="grid"></div>
+
+<div class="bar" id="bar"><span><b id="tot">0</b> so'm</span><button onclick="openCart()">Savatni ko'rish</button></div>
+
+<div class="sheet" id="sheet">
+  <button class="back" onclick="closeCart()">‹ Orqaga</button>
+  <h1 style="font-size:24px">Savat</h1>
+  <div id="items"></div>
+  <p style="margin-top:14px"><b>Jami: <span id="tot2"></span> so'm</b></p>
+  <input id="name" placeholder="Ismingiz">
+  <input id="phone" type="tel" placeholder="Telefon: +998 90 123 45 67">
+  <input id="addr" placeholder="Manzil">
+  <button class="add" style="width:100%;margin-top:14px;padding:14px;font-size:15px" onclick="order()">Buyurtma berish</button>
+</div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const CATS = ["Hammasi","Erkaklar","Ayollar","Bolalar"];
+const P = [
+ {id:1,n:"Klassik oq ko'ylak",c:"Erkaklar",p:189000,e:"👔",bg:"#e8e2d2"},
+ {id:2,n:"Jinsi shim slim fit",c:"Erkaklar",p:259000,e:"👖",bg:"#cfd9e0"},
+ {id:3,n:"Qishki kurtka",c:"Erkaklar",p:599000,e:"🧥",bg:"#d5d9cf"},
+ {id:4,n:"Yozgi ko'ylak gulli",c:"Ayollar",p:329000,e:"👗",bg:"#f0d9d3"},
+ {id:5,n:"Trikotaj kofta",c:"Ayollar",p:219000,e:"🧶",bg:"#e6dccb"},
+ {id:6,n:"Sport krossovka",c:"Ayollar",p:449000,e:"👟",bg:"#d9e3d6"},
+ {id:7,n:"Bolalar futbolkasi",c:"Bolalar",p:99000,e:"👕",bg:"#f3e4b9"},
+ {id:8,n:"Bolalar kombinezoni",c:"Bolalar",p:189000,e:"🧸",bg:"#dfd6e8"}
+];
+const SIZES = ["S","M","L","XL"];
+let cat = "Hammasi", cart = {}, pick = {};
+const fmt = n => n.toLocaleString("ru-RU");
+
+function renderCats(){
+  cats.innerHTML = CATS.map(c=>`<button class="${c===cat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join("");
+}
+function setCat(c){cat=c;renderCats();renderGrid();}
+function renderGrid(){
+  grid.innerHTML = P.filter(x=>cat==="Hammasi"||x.c===cat).map(x=>`
+   <div class="p"><div class="pic" style="background:${x.bg}">${x.e}</div>
+    <div class="info"><div class="name">${x.n}</div><div class="price">${fmt(x.p)} so'm</div>
+    <div class="sizes">${SIZES.map(s=>`<button class="${(pick[x.id]||"M")===s?'on':''}" onclick="setSize(${x.id},'${s}')">${s}</button>`).join("")}</div>
+    <button class="add" onclick="add(${x.id})">Savatga</button></div></div>`).join("");
+}
+function setSize(id,s){pick[id]=s;renderGrid();}
+function add(id){
+  const s = pick[id]||"M", k = id+"-"+s;
+  cart[k] = (cart[k]||0)+1;
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  update();
+}
+function total(){return Object.entries(cart).reduce((a,[k,q])=>a+P.find(x=>x.id==k.split("-")[0]).p*q,0);}
+function update(){
+  const t=total();
+  bar.style.display = t? "flex":"none";
+  tot.textContent = fmt(t);
+  if (sheet.style.display==="flex") renderCart();
+}
+function renderCart(){
+  items.innerHTML = Object.entries(cart).map(([k,q])=>{
+    const [id,s]=k.split("-"), x=P.find(y=>y.id==id);
+    return `<div class="row"><div>${x.e} ${x.n}<br><small style="color:var(--mute)">O'lcham ${s} · ${fmt(x.p)} so'm</small></div>
+    <div class="qty"><button onclick="chg('${k}',-1)">−</button><span>${q}</span><button onclick="chg('${k}',1)">+</button></div></div>`;
+  }).join("") || "<p style='margin-top:14px;color:var(--mute)'>Savat bo'sh. Mahsulot tanlang.</p>";
+  tot2.textContent = fmt(total());
+}
+function chg(k,d){cart[k]+=d; if(cart[k]<=0) delete cart[k]; update(); renderCart(); if(!total()) closeCart();}
+function openCart(){sheet.style.display="flex";renderCart();}
+function closeCart(){sheet.style.display="none";}
+function order(){
+  if(!total()) return;
+  if(!name.value.trim()||!phone.value.trim()||!addr.value.trim()){
+    const m="Ism, telefon va manzilni to'ldiring";
+    return tg && tg.showAlert ? tg.showAlert(m) : alert(m);
+  }
+  const data = {
+    name:name.value.trim(), phone:phone.value.trim(), address:addr.value.trim(), total:total(),
+    items:Object.entries(cart).map(([k,q])=>{const [id,s]=k.split("-");const x=P.find(y=>y.id==id);return {title:x.n,size:s,qty:q,price:x.p};})
+  };
+  if (tg) tg.sendData(JSON.stringify(data));
+  else console.log("Telegramdan tashqarida:", data);
+}
+renderCats(); renderGrid();
+</script>
+</body>
+</html>
