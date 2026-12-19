@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Libos do'koni</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f3f0ea;--card:#fff;--ink:#1d2b26;--mute:#6f7b75;--acc:#1f5c4a;--line:#ddd8cd}
+@media (prefers-color-scheme:dark){:root{--bg:#161b19;--card:#212927;--ink:#eef1ee;--mute:#98a39d;--acc:#5fc2a1;--line:#33403b}}
+*{box-sizing:border-box;margin:0}
+body{font-family:Georgia,serif;background:var(--bg);color:var(--ink);padding:16px 14px 110px}
+h1{font-size:28px;letter-spacing:-.5px}
+.sub{color:var(--mute);font:14px system-ui,sans-serif;margin:2px 0 14px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.cats button{font:600 14px system-ui,sans-serif;border:1px solid var(--line);background:none;color:var(--ink);padding:8px 14px;border-radius:20px;white-space:nowrap}
+.cats button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.pic{height:120px;display:grid;place-items:center;font-size:56px;background:var(--line)}
+.pic img{width:100%;height:120px;object-fit:cover}
+.info{padding:10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.price{font:700 14px system-ui,sans-serif;color:var(--acc)}
+.sizes{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.sizes button{font:12px system-ui,sans-serif;min-width:30px;padding:5px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:4px}
+.sizes button.on{background:var(--ink);color:var(--bg)}
+.btn{font:600 14px system-ui,sans-serif;padding:10px;border:0;border-radius:5px;background:var(--acc);color:#fff}
+.btn.g{background:none;color:var(--acc);border:1px solid var(--acc)}
+.btn.r{background:#b3372d}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);display:none;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif}
+.sheet{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;padding:16px 14px;overflow:auto;font-family:system-ui,sans-serif;z-index:5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink)}
+.qty span{display:inline-block;min-width:24px;text-align:center}
+input{width:100%;padding:11px;margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:15px}
+.back{background:none;border:0;color:var(--acc);font-size:15px;text-align:left;padding:0 0 10px}
+#admin{display:none;font-family:system-ui,sans-serif}
+.ap{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.ap label{font-size:13px;color:var(--mute)}
+.ap .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ap .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.4}
+#msg{position:fixed;left:14px;right:14px;bottom:20px;background:var(--ink);color:var(--bg);padding:12px;border-radius:8px;display:none;font:14px system-ui,sans-serif;z-index:9}
+</style>
+</head>
+<body>
+<div id="shop">
+  <h1 id="title"></h1>
+  <p class="sub">Buyurtma Telegram orqali qabul qilinadi</p>
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="grid"></div>
+  <div class="bar" id="bar"><span><b id="tot">0</b> so'm</span><button class="btn" onclick="openCart()">Savatni ko'rish</button></div>
+  <div class="sheet" id="sheet">
+    <button class="back" onclick="closeCart()">‹ Orqaga</button>
+    <h1 style="font-size:24px">Savat</h1>
+    <div id="items"></div>
+    <p style="margin-top:14px"><b>Jami: <span id="tot2"></span> so'm</b></p>
+    <input id="name" placeholder="Ismingiz">
+    <input id="phone" type="tel" placeholder="Telefon: +998 90 123 45 67">
+    <input id="addr" placeholder="Manzil">
+    <button class="btn" style="width:100%;margin-top:14px;padding:14px" onclick="order()">Telegram orqali buyurtma berish</button>
+    <p class="note">Telegram ochiladi va buyurtma matni tayyor turadi. Faqat "Yuborish" tugmasini bosing.</p>
+  </div>
+</div>
+
+<div id="admin">
+  <h1>Admin panel</h1>
+  <div class="ap">
+    <label>GitHub token (faqat shu qurilmada saqlanadi)</label>
+    <input id="tok" type="password" placeholder="github_pat_..." oninput="LSset('tok',this.value)">
+    <label style="display:block;margin-top:10px">Do'kon nomi</label>
+    <input id="shopname" oninput="cfg.shop=this.value">
+    <label style="display:block;margin-top:10px">Buyurtma keladigan Telegram (@ siz)</label>
+    <input id="contact" oninput="cfg.contact=this.value.replace('@','')">
+  </div>
+  <div id="plist"></div>
+  <div class="acts" style="display:flex;gap:8px;margin-top:10px">
+    <button class="btn g" onclick="addP()">+ Mahsulot qo'shish</button>
+    <button class="btn" onclick="saveAll()">Saqlash</button>
+  </div>
+  <p class="note">Saqlagandan keyin o'zgarish do'konda 1-2 daqiqada ko'rinadi.</p>
+  <p class="note"><a href="#" style="color:var(--acc)">‹ Do'konga qaytish</a></p>
+</div>
+<div id="msg"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+// Har yangi mijoz uchun faqat shu qatorni o'zgartiring:
+const REPO = {o:"gulyamaliyevtop-eng", r:"Odejdasinovbot", b:"main"};
+
+let cfg = {shop:"Libos do'koni", contact:"Qayum_Sambo", products:[]};
+let cat = "Hammasi", cart = {}, pick = {};
+const fmt = n => Number(n).toLocaleString("ru-RU");
+const esc = s => String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const $ = id => document.getElementById(id);
+const LS = k => { try { return localStorage.getItem(k)||""; } catch(e){ return ""; } };
+const LSset = (k,v) => { try { localStorage.setItem(k,v); } catch(e){} };
+function toast(t){ const m=$("msg"); m.textContent=t; m.style.display="block"; setTimeout(()=>m.style.display="none",3500); }
+
+async function load(){
+  try { const r = await fetch("products.json?t="+Date.now()); if (r.ok) cfg = await r.json(); } catch(e){}
+  route();
+}
+function route(){
+  const a = location.hash === "#admin";
+  $("shop").style.display = a ? "none" : "block";
+  $("admin").style.display = a ? "block" : "none";
+  a ? drawAdmin() : drawShop();
+}
+window.onhashchange = route;
+
+/* ---------- DO'KON ---------- */
+function drawShop(){
+  document.title = cfg.shop; $("title").textContent = cfg.shop;
+  const cats = ["Hammasi", ...new Set(cfg.products.filter(x=>!x.h).map(x=>x.c))];
+  if (!cats.includes(cat)) cat = "Hammasi";
+  $("cats").innerHTML = cats.map(c=>`<button class="${c===cat?'on':''}" onclick="cat='${esc(c).replace(/'/g,"\\'")}';drawShop()">${esc(c)}</button>`).join("");
+  $("grid").innerHTML = cfg.products.filter(x=>!x.h && (cat==="Hammasi"||x.c===cat)).map(x=>{
+    const sz = (x.s||"").split(",").map(s=>s.trim()).filter(Boolean);
+    const cur = pick[x.id] || sz[0] || "";
+    return `<div class="p"><div class="pic">${x.img?`<img src="${esc(x.img)}" alt="">`:esc(x.e||"👕")}</div>
+    <div class="info"><div>${esc(x.n)}</div><div class="price">${fmt(x.p)} so'm</div>
+    <div class="sizes">${sz.map(s=>`<button class="${cur===s?'on':''}" onclick="pick[${x.id}]='${esc(s)}';drawShop()">${esc(s)}</button>`).join("")}</div>
+    <button class="btn" style="margin-top:auto" onclick="add(${x.id})">Savatga</button></div></div>`;
+  }).join("") || "<p class='sub'>Hozircha mahsulot yo'q.</p>";
+}
+function add(id){
+  const x = cfg.products.find(p=>p.id==id), sz=(x.s||"").split(",").map(s=>s.trim()).filter(Boolean);
+  const k = id+"|"+(pick[id]||sz[0]||"");
+  cart[k] = (cart[k]||0)+1;
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+  update();
+}
+const prod = k => cfg.products.find(p=>p.id==k.split("|")[0]);
+function total(){ return Object.entries(cart).reduce((a,[k,q])=>a+prod(k).p*q,0); }
+function update(){ const t=total(); $("bar").style.display=t?"flex":"none"; $("tot").textContent=fmt(t); if($("sheet").style.display==="flex") renderCart(); }
+function renderCart(){
+  $("items").innerHTML = Object.entries(cart).map(([k,q])=>{
+    const x=prod(k), s=k.split("|")[1];
+    return `<div class="row"><div>${esc(x.n)}<br><small style="color:var(--mute)">${s?"O'lcham "+esc(s)+" · ":""}${fmt(x.p)} so'm</small></div>
+    <div class="qty"><button onclick="chg('${esc(k)}',-1)">−</button><span>${q}</span><button onclick="chg('${esc(k)}',1)">+</button></div></div>`;
+  }).join("");
+  $("tot2").textContent = fmt(total());
+}
+function chg(k,d){ cart[k]+=d; if(cart[k]<=0) delete cart[k]; update(); renderCart(); if(!total()) closeCart(); }
+function openCart(){ $("sheet").style.display="flex"; renderCart(); }
+function closeCart(){ $("sheet").style.display="none"; }
+function order(){
+  if (!total()) return;
+  if (!$("name").value.trim()||!$("phone").value.trim()||!$("addr").value.trim()) return toast("Ism, telefon va manzilni to'ldiring");
+  const lines = Object.entries(cart).map(([k,q])=>{ const x=prod(k), s=k.split("|")[1]; return `• ${x.n}${s?" ("+s+")":""} × ${q} = ${fmt(x.p*q)} so'm`; }).join("\n");
+  const msg = `🛍 Yangi buyurtma\n\n${lines}\n\n💰 Jami: ${fmt(total())} so'm\n\n👤 ${$("name").value.trim()}\n📞 ${$("phone").value.trim()}\n📍 ${$("addr").value.trim()}`;
+  const url = `https://t.me/${cfg.contact}?text=${encodeURIComponent(msg)}`;
+  if (tg && tg.initData) tg.openTelegramLink(url); else window.open(url, "_blank");
+}
+
+/* ---------- ADMIN ---------- */
+function drawAdmin(){
+  $("tok").value = LS("tok"); $("shopname").value = cfg.shop; $("contact").value = cfg.contact;
+  $("plist").innerHTML = cfg.products.map((x,i)=>`<div class="ap">
+    <label>Nomi</label><input value="${esc(x.n)}" oninput="cfg.products[${i}].n=this.value">
+    <div class="two"><div><label>Narxi (so'm)</label><input type="number" value="${esc(x.p)}" oninput="cfg.products[${i}].p=+this.value"></div>
+    <div><label>Kategoriya</label><input value="${esc(x.c)}" oninput="cfg.products[${i}].c=this.value"></div></div>
+    <div class="two"><div><label>O'lchamlar (vergul bilan)</label><input value="${esc(x.s)}" oninput="cfg.products[${i}].s=this.value"></div>
+    <div><label>Emoji (rasm bo'lmasa)</label><input value="${esc(x.e)}" oninput="cfg.products[${i}].e=this.value"></div></div>
+    <div class="acts"><label class="btn g" style="cursor:pointer">${x.img?"Rasmni almashtirish":"Rasm yuklash"}<input type="file" accept="image/*" hidden onchange="upImg(${i},this)"></label>
+    <button class="btn g" onclick="cfg.products[${i}].h=!cfg.products[${i}].h;drawAdmin()">${x.h?"Ko'rsatish":"Yashirish"}</button>
+    <button class="btn r" onclick="if(confirm('O\\'chirilsinmi?')){cfg.products.splice(${i},1);drawAdmin()}">O'chirish</button></div>
+    ${x.h?"<p class='note'>Bu mahsulot do'konda ko'rinmaydi.</p>":""}</div>`).join("");
+}
+function addP(){ cfg.products.unshift({id:Date.now(),n:"Yangi mahsulot",c:"Erkaklar",p:100000,e:"👕",s:"S,M,L,XL"}); drawAdmin(); }
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+async function gh(path, method, body){
+  const r = await fetch(`https://api.github.com/repos/${REPO.o}/${REPO.r}/contents/${path}`+(method==="GET"?`?ref=${REPO.b}&t=${Date.now()}`:""),
+    {method, headers:{Authorization:"Bearer "+LS("tok"), Accept:"application/vnd.github+json"}, body: body && JSON.stringify(body)});
+  if (!r.ok) { const e = new Error(r.status); e.code = r.status; throw e; }
+  return r.json();
+}
+async function put(path, content, msg){
+  let sha; try { sha = (await gh(path,"GET")).sha; } catch(e){ if (e.code===401||e.code===403) throw e; }
+  await gh(path,"PUT",{message:msg, content, branch:REPO.b, sha});
+}
+const fail = e => toast(e.code===401||e.code===403 ? "Token noto'g'ri yoki ruxsat yo'q" : "Saqlab bo'lmadi: "+(e.message||e));
+function shrink(file){ return new Promise(res=>{ const i=new Image(); i.onload=()=>{ const k=Math.min(1,600/i.width), c=document.createElement("canvas"); c.width=i.width*k; c.height=i.height*k; c.getContext("2d").drawImage(i,0,0,c.width,c.height); res(c.toDataURL("image/jpeg",.8).split(",")[1]); }; i.src=URL.createObjectURL(file); }); }
+async function upImg(i, inp){
+  if (!inp.files[0]) return;
+  if (!LS("tok")) return toast("Avval GitHub tokenni kiriting");
+  toast("Rasm yuklanmoqda...");
+  try { const path = "images/"+Date.now()+".jpg"; await put(path, await shrink(inp.files[0]), "Rasm qo'shildi"); cfg.products[i].img = path; drawAdmin(); toast("Rasm yuklandi. Endi «Saqlash» ni bosing."); } catch(e){ fail(e); }
+}
+async function saveAll(){
+  if (!LS("tok")) return toast("Avval GitHub tokenni kiriting");
+  toast("Saqlanmoqda...");
+  try { await put("products.json", b64(JSON.stringify(cfg,null,1)), "Mahsulotlar yangilandi"); toast("Saqlandi! 1-2 daqiqada do'konda ko'rinadi."); } catch(e){ fail(e); }
+}
+load();
+</script>
+</body>
+</html>

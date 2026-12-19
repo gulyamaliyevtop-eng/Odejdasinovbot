@@ -1,0 +1,14 @@
+{
+ "shop": "Libos do'koni",
+ "contact": "Qayum_Sambo",
+ "products": [
+  {"id":1,"n":"Klassik oq ko'ylak","c":"Erkaklar","p":189000,"e":"👔","s":"S,M,L,XL"},
+  {"id":2,"n":"Jinsi shim slim fit","c":"Erkaklar","p":259000,"e":"👖","s":"S,M,L,XL"},
+  {"id":3,"n":"Qishki kurtka","c":"Erkaklar","p":599000,"e":"🧥","s":"M,L,XL"},
+  {"id":4,"n":"Yozgi ko'ylak gulli","c":"Ayollar","p":329000,"e":"👗","s":"S,M,L"},
+  {"id":5,"n":"Trikotaj kofta","c":"Ayollar","p":219000,"e":"🧶","s":"S,M,L"},
+  {"id":6,"n":"Sport krossovka","c":"Ayollar","p":449000,"e":"👟","s":"36,37,38,39,40"},
+  {"id":7,"n":"Bolalar futbolkasi","c":"Bolalar","p":99000,"e":"👕","s":"2-3,4-5,6-7"},
+  {"id":8,"n":"Bolalar kombinezoni","c":"Bolalar","p":189000,"e":"🧸","s":"2-3,4-5,6-7"}
+ ]
+}
